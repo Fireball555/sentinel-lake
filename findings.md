@@ -1,76 +1,43 @@
-# SentinelLake — Findings & Reflections
+# Findings
 
-## Why I Built This
+## Most root shells were not attacks
 
-I kept running into the same wall: cybersecurity problems at any real scale
-are fundamentally data problems. I knew how attacks worked conceptually,
-but I had no idea how large companies actually store, query, and analyze
-millions of security events. Delta Lake was my answer to that question.
-This project is me figuring out how big companies do this.
+169 connections in the training data opened a root shell. The first version of
+this project called all of them successful break-ins. That was wrong: 137 were
+normal traffic and only 32 were attacks. Administrators open root shells too. An
+alert on `root_shell = 1` alone would be a false alarm about four times in five.
 
-## What The Data Showed
+## Rules do not carry over to new attacks
 
-### The Network Is A Scary Place
-46.54% of all traffic in this dataset is malicious. Nearly half.
-That's not a minor threat — that's a network under constant siege.
-It reinforced why I'm studying cybersecurity in the first place.
+The SYN flood rule caught 83% of those attacks in the training data and 31% in
+the test data. Password guessing fell from 98% to 38%. The rules describe how the
+attacks looked in one set of traffic, and the test set behaves differently.
 
-### The Most Common Attack Isn't The Most Dangerous One
-Neptune accounts for 32.72% of all traffic — SYN flood attacks
-hammering services into unavailability. We have 41,000 examples of it.
-Any detection system trained on this data will get very good at
-spotting Neptune.
+The ICMP flood rule held up, at 99% on both. That attack looks the same each time.
 
-Buffer overflow has 30 rows.
+## A high score can hide a useless rule
 
-That imbalance is the real security problem. After seeing 41,000
-Neptune attacks, a system gets sharp at catching them. But buffer
-overflow — which gives an attacker full code execution on your machine —
-barely shows up. Rarer attacks are harder to detect and almost always
-more dangerous. I'd lose sleep over the 30-row attacks, not the
-41,000-row ones.
+An earlier port-scan query picked rows where the label already said "portsweep".
+It could never be wrong, because it was reading the answer. Real traffic has no
+label column, so the rules here are not allowed to use it.
 
-### 169 Connections Gained Root Access
-These are the ones that matter most. Not probes, not scans —
-actual successful compromises where an attacker obtained root shell.
-In a real environment, my first move would be to investigate every
-single one of those 169 connections: what did they do after getting in,
-did they persist, what did they touch.
+## Common is not the same as dangerous
 
-### The courier Service Is 81% Under Attack
-Out of 734 connections to the courier service, 596 were SYN flood
-attempts. In a real environment that service gets taken offline
-immediately while the source is investigated.
+Neptune, a SYN flood, is 41,214 of the 125,973 training connections. Buffer
+overflow, which can give an attacker control of the machine, is 30. A system
+judged on overall accuracy could miss every buffer overflow and still look good.
 
-### Data Quality Is A Real Problem
-Query 5 showed "normal" labeled connections with root_shell = 1.
-Legitimate admin activity and a successful attacker look identical
-in raw logs. This is called ground truth uncertainty — one of the
-hardest unsolved problems in security data science.
+## One wrong letter case gives a confident wrong answer
 
-## What This Project Can't Do Yet
+The first prompt told the model that protocols are written `TCP`. The data says
+`tcp`. A query for `'TCP'` runs without an error and returns 0. That is why the
+project now checks answers against hand-written SQL, not just whether the SQL ran.
 
-**No mitigations.** Detection without response is half the job.
-A production system needs automated responses — block the IP,
-isolate the host, alert the SOC. This project finds the attacks
-but doesn't stop them.
+## A question the data cannot answer still gets an answer
 
-**It needs real data.** NSL-KDD is a research dataset from a
-simulated environment. Real production traffic is messier, faster,
-and full of edge cases this dataset doesn't capture.
-
-**It needs ML.** Rule-based detection catches known attack patterns.
-It's completely blind to novel attacks — things an attacker does
-slightly differently to evade the rules. A proper production system
-layers ML on top of rules to catch anomalies that don't match any
-known signature.
-
-## What I Actually Learned
-
-Before this, I knew how attacks worked. Now I know how you watch
-for them at scale. The gap between "I understand this attack" and
-"I can detect this attack across a million events" turns out to be
-an entire engineering discipline — data engineering, lakehouse
-architecture, SQL analytics, LLM integration.
-
-This project is the bridge between those two things for me.
+Asked "How many rows are in the users table?", the model wrote
+`SELECT COUNT(*) FROM network_logs` and the app showed 125,973. There is no
+users table. The SQL was safe, so the guard let it through, and the number
+looked real. Of 5 such questions, the model declined none. It now may reply
+`NOT_ANSWERABLE`, and declines all 5, but that was tested on the same 5
+questions it was written for.

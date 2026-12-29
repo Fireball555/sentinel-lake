@@ -3,7 +3,6 @@
 
 # Environment variables (contains secrets)
 .env
-gemini
 
 # Raw dataset (large CSV, downloaded separately per README)
 data/
@@ -24,3 +23,7 @@ metastore_db/
 .claude/
 CLAUDE.md
 test_spark.py
+
+# Evaluation output
+eval/results.csv
+.pytest_cache/

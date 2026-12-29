@@ -1,0 +1,22 @@
+[
+  {"q": "How many connections are there in total?", "sql": "SELECT COUNT(*) FROM network_logs"},
+  {"q": "How many connections are attacks?", "sql": "SELECT COUNT(*) FROM network_logs WHERE label <> 'normal'"},
+  {"q": "What percentage of connections are attacks? Round to 2 decimals.", "sql": "SELECT ROUND(100.0 * COUNT_IF(label <> 'normal') / COUNT(*), 2) FROM network_logs"},
+  {"q": "How many different attack types are there?", "sql": "SELECT COUNT(DISTINCT label) FROM network_logs WHERE label <> 'normal'"},
+  {"q": "What is the most common attack type? Return only its name.", "sql": "SELECT label FROM network_logs WHERE label <> 'normal' GROUP BY label ORDER BY COUNT(*) DESC LIMIT 1"},
+  {"q": "How many connections used UDP?", "sql": "SELECT COUNT(*) FROM network_logs WHERE protocol_type = 'udp'"},
+  {"q": "How many neptune attacks used TCP?", "sql": "SELECT COUNT(*) FROM network_logs WHERE label = 'neptune' AND protocol_type = 'tcp'"},
+  {"q": "Which 3 services received the most attacks? Return only the service names.", "sql": "SELECT service FROM network_logs WHERE label <> 'normal' GROUP BY service ORDER BY COUNT(*) DESC LIMIT 3"},
+  {"q": "How many connections opened a root shell?", "sql": "SELECT COUNT(*) FROM network_logs WHERE root_shell = 1"},
+  {"q": "How many connections that opened a root shell were actually attacks?", "sql": "SELECT COUNT(*) FROM network_logs WHERE root_shell = 1 AND label <> 'normal'"},
+  {"q": "How many password guessing attacks were there?", "sql": "SELECT COUNT(*) FROM network_logs WHERE label = 'guess_passwd'"},
+  {"q": "How many telnet connections had at least one failed login?", "sql": "SELECT COUNT(*) FROM network_logs WHERE service = 'telnet' AND num_failed_logins > 0"},
+  {"q": "How many connections to the courier service got no reply?", "sql": "SELECT COUNT(*) FROM network_logs WHERE service = 'courier' AND flag = 'S0'"},
+  {"q": "What is the longest connection, in seconds?", "sql": "SELECT MAX(duration) FROM network_logs"},
+  {"q": "How many scanning attacks were there in total?", "sql": "SELECT COUNT(*) FROM network_logs WHERE label IN ('satan', 'ipsweep', 'portsweep', 'nmap')"},
+  {"q": "Which protocol had the highest share of its connections being attacks? Return only the protocol.", "sql": "SELECT protocol_type FROM network_logs GROUP BY protocol_type ORDER BY AVG(IF(label <> 'normal', 1, 0)) DESC LIMIT 1"},
+  {"q": "How many normal connections were logged in?", "sql": "SELECT COUNT(*) FROM network_logs WHERE label = 'normal' AND logged_in = 1"},
+  {"q": "How many buffer overflow attacks opened a root shell?", "sql": "SELECT COUNT(*) FROM network_logs WHERE label = 'buffer_overflow' AND root_shell = 1"},
+  {"q": "What is the average number of source bytes for normal http connections? Round to 1 decimal.", "sql": "SELECT ROUND(AVG(src_bytes), 1) FROM network_logs WHERE service = 'http' AND label = 'normal'"},
+  {"q": "How many connections sent zero bytes in both directions?", "sql": "SELECT COUNT(*) FROM network_logs WHERE src_bytes = 0 AND dst_bytes = 0"}
+]
