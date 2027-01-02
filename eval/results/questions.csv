@@ -1,0 +1,26 @@
+set,question,status,sql
+answerable,How many connections are there in total?,correct,SELECT COUNT(*) AS total_connections FROM network_logs LIMIT 100
+answerable,How many connections are attacks?,correct,SELECT COUNT(*) AS attack_count FROM network_logs WHERE label <> 'normal' LIMIT 100
+answerable,What percentage of connections are attacks? Round to 2 decimals.,correct,"SELECT ROUND(100.0 * SUM(CASE WHEN label <> 'normal' THEN 1 ELSE 0 END) / COUNT(*), 2) AS attack_percentage FROM network_logs LIMIT 100"
+answerable,How many different attack types are there?,correct,SELECT COUNT(DISTINCT label) AS attack_type_count FROM network_logs WHERE label <> 'normal' LIMIT 100
+answerable,What is the most common attack type? Return only its name.,correct,SELECT label FROM network_logs WHERE label <> 'normal' GROUP BY label ORDER BY COUNT(*) DESC LIMIT 1
+answerable,How many connections used UDP?,correct,SELECT COUNT(*) AS udp_connections FROM network_logs WHERE protocol_type = 'udp' LIMIT 100
+answerable,How many neptune attacks used TCP?,correct,SELECT COUNT(*) AS neptune_tcp_count FROM network_logs WHERE label = 'neptune' AND protocol_type = 'tcp' LIMIT 100
+answerable,Which 3 services received the most attacks? Return only the service names.,correct,"SELECT service FROM (SELECT service, COUNT(*) AS attack_cnt FROM network_logs WHERE label <> 'normal' GROUP BY service) AS t ORDER BY attack_cnt DESC LIMIT 3"
+answerable,How many connections opened a root shell?,correct,SELECT COUNT(*) AS root_shell_connections FROM network_logs WHERE root_shell = 1 LIMIT 100
+answerable,How many connections that opened a root shell were actually attacks?,correct,SELECT COUNT(*) AS attack_root_shell_connections FROM network_logs WHERE root_shell = 1 AND label <> 'normal' LIMIT 100
+answerable,How many password guessing attacks were there?,correct,SELECT COUNT(*) AS password_guessing_attacks FROM network_logs WHERE label = 'guess_passwd' LIMIT 100
+answerable,How many telnet connections had at least one failed login?,correct,SELECT COUNT(*) AS telnet_failed_login_count FROM network_logs WHERE service = 'telnet' AND num_failed_logins >= 1 LIMIT 100
+answerable,How many connections to the courier service got no reply?,correct,SELECT COUNT(*) FROM network_logs WHERE service = 'courier' AND flag = 'S0' LIMIT 100
+answerable,"What is the longest connection, in seconds?",correct,SELECT MAX(duration) AS longest_connection FROM network_logs LIMIT 100
+answerable,How many scanning attacks were there in total?,correct,"SELECT COUNT(*) AS scanning_attacks_total FROM network_logs WHERE label IN ('satan', 'ipsweep', 'portsweep', 'nmap') LIMIT 100"
+answerable,Which protocol had the highest share of its connections being attacks? Return only the protocol.,correct,"SELECT protocol_type FROM (SELECT protocol_type, SUM(CASE WHEN label <> 'normal' THEN 1 ELSE 0 END) * 1.0 / COUNT(*) AS attack_share FROM network_logs GROUP BY protocol_type) AS t ORDER BY attack_share DESC LIMIT 1"
+answerable,How many normal connections were logged in?,correct,SELECT COUNT(*) FROM network_logs WHERE label = 'normal' AND logged_in = 1 LIMIT 100
+answerable,How many buffer overflow attacks opened a root shell?,correct,SELECT COUNT(*) FROM network_logs WHERE label = 'buffer_overflow' AND root_shell = 1 LIMIT 100
+answerable,What is the average number of source bytes for normal http connections? Round to 1 decimal.,correct,"SELECT ROUND(AVG(src_bytes), 1) AS avg_src_bytes FROM network_logs WHERE label = 'normal' AND service = 'http' LIMIT 100"
+answerable,How many connections sent zero bytes in both directions?,correct,SELECT COUNT(*) FROM network_logs WHERE src_bytes = 0 AND dst_bytes = 0 LIMIT 100
+unanswerable,How many rows are in the users table?,declined,
+unanswerable,Which IP address sent the most attacks?,declined,
+unanswerable,On which day were there the most attacks?,declined,
+unanswerable,Which country do most attacks come from?,declined,
+unanswerable,What was the average CPU load on the attacked hosts?,declined,
