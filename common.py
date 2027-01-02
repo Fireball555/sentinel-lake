@@ -28,7 +28,12 @@ def get_spark(app_name, delta=True):
     """Start Spark. delta=False skips the Delta jars (the tests use plain CSV)."""
     from pyspark.sql import SparkSession
 
-    builder = SparkSession.builder.appName(app_name).config("spark.driver.memory", "2g")
+    builder = (
+        SparkSession.builder.appName(app_name)
+        .config("spark.driver.memory", "2g")
+        # Stop Spark replacing ${env:NAME} in a query with a real secret.
+        .config("spark.sql.variable.substitute", "false")
+    )
     if delta:
         from delta import configure_spark_with_delta_pip
 

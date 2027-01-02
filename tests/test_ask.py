@@ -6,13 +6,14 @@ the model's reply: decline, refuse, or run.
 
 import os
 import sys
+import threading
 from types import SimpleNamespace
 
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from ask import NotAnswerable, ask  # noqa: E402
+from ask import NotAnswerable, QueryTimeout, ask, run_sql  # noqa: E402
 from guard import UnsafeSQL  # noqa: E402
 
 
@@ -32,6 +33,9 @@ class FakeSpark:
 
     def __init__(self):
         self.ran = []
+        self.sparkContext = SimpleNamespace(
+            setJobGroup=lambda *args, **kwargs: None, cancelJobGroup=lambda group: None
+        )
 
     def sql(self, query):
         self.ran.append(query)
@@ -61,3 +65,21 @@ def test_safe_sql_runs_with_a_limit():
     assert spark.ran == [sql]
     assert sql.endswith("LIMIT 100")
     assert rows == "rows"
+
+
+def test_slow_query_is_stopped():
+    stopped = threading.Event()
+
+    def slow_query():
+        assert stopped.wait(5), "the query was never cancelled"
+        raise RuntimeError("job cancelled")
+
+    spark = SimpleNamespace(
+        sparkContext=SimpleNamespace(
+            setJobGroup=lambda *args, **kwargs: None,
+            cancelJobGroup=lambda group: stopped.set(),
+        ),
+        sql=lambda query: SimpleNamespace(toPandas=slow_query),
+    )
+    with pytest.raises(QueryTimeout):
+        run_sql(spark, "SELECT 1", timeout=0.05)

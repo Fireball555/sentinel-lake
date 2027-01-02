@@ -14,6 +14,10 @@ SAFE = [
     "WITH a AS (SELECT * FROM network_logs WHERE label <> 'normal') SELECT COUNT(*) FROM a",
     "SELECT ROUND(100.0 * SUM(CASE WHEN label = 'normal' THEN 1 ELSE 0 END) / COUNT(*), 2) FROM network_logs",
     "SELECT ROUND(100.0 * COUNT_IF(label <> 'normal') / COUNT(*), 2) FROM network_logs",
+    "WITH a AS (SELECT * FROM network_logs), b AS (SELECT * FROM a) SELECT COUNT(*) FROM b",
+    "SELECT COUNT(*) FROM (SELECT DISTINCT service FROM network_logs) AS s",
+    "SELECT label, COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () FROM network_logs GROUP BY label",
+    "SELECT COUNT(*) FROM network_logs WHERE duration BETWEEN 1 AND 5 AND service LIKE 'ftp%'",
     "SELECT AVG(IF(label <> 'normal', 1, 0)) FROM network_logs WHERE flag = 'S0' OR logged_in = 1",
 ]
 
@@ -33,6 +37,17 @@ UNSAFE = [
     "SELECT * FROM read_files('/etc/passwd')",
     "SET spark.sql.shuffle.partitions = 1",
     "SHOW TABLES",
+    # Found in a review on 2 Jan 2027: the first guard allowed all of these.
+    "SELECT TRANSFORM(label) USING 'cat .env' AS (x STRING) FROM network_logs",
+    "SELECT TRANSFORM(label) USING 'cat .env' AS (x STRING) FROM (SELECT label FROM network_logs)",
+    "SELECT '${env:GROQ_API_KEY}' AS k FROM network_logs",
+    "SELECT COUNT(*) FROM network_logs a CROSS JOIN network_logs b CROSS JOIN network_logs c",
+    "SELECT COUNT(*) FROM network_logs a, network_logs b",
+    "WITH users AS (SELECT * FROM users) SELECT * FROM users",
+    "SELECT * FROM (WITH users AS (SELECT * FROM users) SELECT * FROM users)",
+    # Other ways in, tried while fixing those.
+    "SELECT * FROM network_logs LATERAL VIEW explode(array(1, 2)) t AS x",
+    "SELECT label FROM network_logs UNION ALL SELECT name FROM users",
     "I cannot answer that question.",
     "",
 ]

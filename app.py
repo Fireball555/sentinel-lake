@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from ask import NotAnswerable, ask, groq_client
+from ask import NotAnswerable, QueryTimeout, ask, groq_client
 from common import TABLE, get_spark, load_table
 from guard import UnsafeSQL
 
@@ -59,5 +59,7 @@ if question:
         )
     except UnsafeSQL as error:
         st.warning(f"Refused to run the generated SQL. {error}")
+    except QueryTimeout:
+        st.warning("That query took too long, so it was stopped. Try a simpler question.")
     except Exception:
         st.error("That question did not work. Try wording it differently.")

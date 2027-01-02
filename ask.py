@@ -6,6 +6,8 @@ Command line:  python ask.py "Which services are attacked most?"
 
 import os
 import sys
+import threading
+import uuid
 
 from common import get_spark, load_table
 from guard import check_sql
@@ -13,6 +15,8 @@ from guard import check_sql
 # llama-3.3-70b-versatile was retired by Groq; gpt-oss-120b is its current
 # general-purpose replacement. Set GROQ_MODEL in .env to try another model.
 MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+
+TIMEOUT_SECONDS = 30
 
 PROMPT = """You turn questions about network traffic into Spark SQL.
 
@@ -67,17 +71,44 @@ class NotAnswerable(Exception):
 NOT_ANSWERABLE = "NOT_ANSWERABLE"
 
 
+class QueryTimeout(Exception):
+    """The query was stopped because it ran for too long."""
+
+
+def run_sql(spark, sql, timeout=TIMEOUT_SECONDS):
+    """Run checked SQL, and stop it if it takes longer than `timeout` seconds."""
+    context = spark.sparkContext
+    group = str(uuid.uuid4())  # so that only this query is stopped
+    context.setJobGroup(group, "LLM-written query", interruptOnCancel=True)
+    timed_out = threading.Event()
+
+    def stop():
+        timed_out.set()
+        context.cancelJobGroup(group)
+
+    timer = threading.Timer(timeout, stop)
+    timer.start()
+    try:
+        return spark.sql(sql).toPandas()
+    except Exception as error:
+        if timed_out.is_set():
+            raise QueryTimeout(f"Stopped after {timeout} seconds.") from error
+        raise
+    finally:
+        timer.cancel()
+
+
 def ask(spark, client, question):
     """Return (sql, rows as a pandas DataFrame).
 
     Raises NotAnswerable if the model says the data cannot answer the question,
-    and UnsafeSQL if the guard refuses the SQL.
+    UnsafeSQL if the guard refuses the SQL, and QueryTimeout if it runs too long.
     """
     reply = generate_sql(client, question)
     if reply.strip().strip("`.").strip().upper() == NOT_ANSWERABLE:
         raise NotAnswerable(question)
     sql = check_sql(reply)
-    return sql, spark.sql(sql).toPandas()
+    return sql, run_sql(spark, sql)
 
 
 def groq_client():

@@ -51,10 +51,28 @@ it directly, so a question could have led to SQL that read other files.
 - one `SELECT` statement
 - the `network_logs` table
 - a short list of functions, such as `COUNT` and `AVG`
+- a short list of SQL parts, such as `WHERE` and `GROUP BY`, and no joins
 - 100 rows at most
 
+If a query takes more than 30 seconds, the app cancels it and stops waiting.
+Spark can take longer to free the processor if the query is very heavy.
+
+**A review got past the first version of this check.** It listed the allowed
+functions but not the other parts of SQL, so these were allowed:
+
+| Query | What it could do | Fix |
+|---|---|---|
+| `SELECT TRANSFORM(...) USING '<command>'` | Run a shell command | Allow only listed SQL parts |
+| `SELECT '${env:NAME}'` | Read an environment variable | Refuse `${`, and turn substitution off in Spark |
+| The table joined to itself three times | Keep the machine busy | No joins, and a time limit |
+| `WITH users AS (SELECT * FROM users)` | Read another registered table | A `WITH` may use only names made before it |
+
+Each one is now a test.
+
 `tests/test_guard.py` covers both safe queries and attempts to get past it. The
-guard makes a query safe to run. It does not make the answer correct.
+guard is one layer. It lowers the risk but does not prove that no other way past
+exists, so the app should also run as a user with few permissions. It does not
+make the answer correct either.
 
 ## Is the generated SQL right?
 
