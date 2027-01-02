@@ -5,7 +5,8 @@ if it returns the same values.
 
 eval/unanswerable.json holds questions the table has no data for (IP addresses,
 dates, other tables). For those, the right answer is to decline, and any SQL
-that runs is a wrong answer. Results are saved to eval/results.csv.
+that runs is a wrong answer. Results are saved in eval/results/, one CSV per
+question file. To use another file: python eval/run_eval.py eval/unseen.json
 """
 
 import csv
@@ -38,7 +39,8 @@ def main():
     spark = get_spark("SentinelLake-Eval")
     load_table(spark)
     client = groq_client()
-    with open("eval/questions.json") as file:
+    path = sys.argv[1] if len(sys.argv) > 1 else "eval/questions.json"
+    with open(path) as file:
         questions = json.load(file)
 
     results = []
@@ -74,7 +76,9 @@ def main():
         results.append({"set": "unanswerable", "question": question, "status": status, "sql": sql})
         print(f"{status:<10} {question}")
 
-    with open("eval/results.csv", "w", newline="") as file:
+    name = os.path.splitext(os.path.basename(path))[0]
+    os.makedirs("eval/results", exist_ok=True)
+    with open(f"eval/results/{name}.csv", "w", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=["set", "question", "status", "sql"])
         writer.writeheader()
         writer.writerows(results)

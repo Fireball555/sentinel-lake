@@ -69,6 +69,11 @@ functions but not the other parts of SQL, so these were allowed:
 
 Each one is now a test.
 
+A later review found a fifth: a subquery that compares the table with itself,
+row by row, could run until the time limit. Subqueries are now allowed only after
+`FROM` or inside `WITH`. This also refuses some harmless questions, such as
+"longer than average".
+
 `tests/test_guard.py` covers both safe queries and attempts to get past it. The
 guard is one layer. It lowers the risk but does not prove that no other way past
 exists, so the app should also run as a user with few permissions. It does not

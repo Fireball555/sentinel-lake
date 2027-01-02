@@ -65,6 +65,22 @@ def check_table(table, allowed):
         raise UnsafeSQL(f"Table '{table.name}' is not allowed.")
 
 
+def check_subqueries(query):
+    """Allow a subquery only after FROM or inside WITH.
+
+    Anywhere else it can compare the table with itself, row by row, which is
+    as slow as the joins that are already refused.
+    """
+    for select in query.find_all(exp.Select):
+        if select is query:
+            continue
+        parent = select.parent
+        if isinstance(parent, exp.Subquery):
+            parent = parent.parent
+        if not isinstance(parent, (exp.From, exp.CTE)):
+            raise UnsafeSQL("A subquery is only allowed after FROM.")
+
+
 def check_sql(sql):
     """Return SQL that is safe to run, or raise UnsafeSQL."""
     text = sql.strip()
@@ -85,6 +101,7 @@ def check_sql(sql):
         raise UnsafeSQL("Only SELECT is allowed.")
 
     check_tables(query)
+    check_subqueries(query)
     for node in query.walk():
         if isinstance(node, exp.Func):
             name = (node.name if isinstance(node, exp.Anonymous) else node.sql_name()).lower()
