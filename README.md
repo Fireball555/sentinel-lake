@@ -69,6 +69,11 @@ functions but not the other parts of SQL, so these were allowed:
 
 Each one is now a test.
 
+A later review found a fifth: a subquery that compares the table with itself,
+row by row, could run until the time limit. Subqueries are now allowed only after
+`FROM` or inside `WITH`. This also refuses some harmless questions, such as
+"longer than average".
+
 `tests/test_guard.py` covers both safe queries and attempts to get past it. The
 guard is one layer. It lowers the risk but does not prove that no other way past
 exists, so the app should also run as a user with few permissions. It does not
@@ -91,6 +96,10 @@ Results with `openai/gpt-oss-120b` on Groq:
 | First version | 19 of 20 | not measured |
 | Fix 1: explain `logged_in` | 20 of 20 | 0 of 5 |
 | Fix 2: allow declining | 20 of 20 | 5 of 5 |
+
+Re-run on 2 January 2027 with `openai/gpt-oss-120b`, after the stricter subquery
+rule: 20 of 20 correct, 5 of 5 unanswerable questions declined
+([`eval/results/questions.csv`](eval/results/questions.csv)).
 
 **Fix 1.** The miss was "How many normal connections were logged in?". The
 model read "logged" as "recorded", left out `logged_in = 1`, and returned 67,343

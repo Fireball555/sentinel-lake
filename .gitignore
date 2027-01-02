@@ -24,6 +24,4 @@ metastore_db/
 CLAUDE.md
 test_spark.py
 
-# Evaluation output
-eval/results.csv
 .pytest_cache/

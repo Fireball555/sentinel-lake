@@ -48,6 +48,10 @@ UNSAFE = [
     # Other ways in, tried while fixing those.
     "SELECT * FROM network_logs LATERAL VIEW explode(array(1, 2)) t AS x",
     "SELECT label FROM network_logs UNION ALL SELECT name FROM users",
+    # Subqueries outside FROM, which can compare the table with itself.
+    "SELECT (SELECT COUNT(*) FROM network_logs b WHERE b.duration < a.duration) FROM network_logs a",
+    "SELECT COUNT(*) FROM network_logs WHERE duration > (SELECT AVG(duration) FROM network_logs)",
+    "SELECT COUNT(*) FROM network_logs WHERE label IN (SELECT label FROM network_logs)",
     "I cannot answer that question.",
     "",
 ]
